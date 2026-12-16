@@ -2,3 +2,5 @@
 **/target
 deployment.testnet.json
 .stellar/
+test_snapshots/
+**/test_snapshots/
