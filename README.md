@@ -5,7 +5,7 @@ stablecoin into a gift card for one recipient at one merchant — and gives
 back whatever is left.
 
 > **Status (honest box):** contract + tests + accounting model are complete
-> in this repo (`cargo test` 10/10, model tests 6/6, Wasm builds with
+> in this repo (`cargo test` 10/10, model tests 7/7, Wasm builds with
 > `stellar contract build`). Testnet deployment is pending: the contract ID and demo
 > transaction hashes will be filled in here once deployed, and are **not**
 > claimed before then. Nothing in this repo is a mock of the contract

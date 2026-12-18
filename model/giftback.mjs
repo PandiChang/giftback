@@ -33,6 +33,12 @@ export class GiftBackModel {
    *   the contract's balance-delta accounting.
    */
   constructor({ feeBps = 0 } = {}) {
+    // A fee outside 0..10000 bps is not a token that exists: negative fees
+    // minted principal from nothing, >100% made received negative
+    // (probe 2026-12-18). Reject at construction.
+    if (!Number.isSafeInteger(feeBps) || feeBps < 0 || feeBps > 10000) {
+      fail("InvalidAmount");
+    }
     this.feeBps = BigInt(feeBps);
     this.balances = new Map(); // account -> BigInt (external wallets)
     this.locked = 0n; // tokens held by the "contract"
@@ -51,9 +57,12 @@ export class GiftBackModel {
   #pull(from, amount) {
     amount = toBig(amount);
     if (this.balanceOf(from) < amount) fail("InsufficientBalance");
-    this.balances.set(from, this.balanceOf(from) - amount);
     const received = amount - (amount * this.feeBps) / 10000n;
+    // Check before debiting: the contract's NothingReceived reverts the
+    // whole transfer, so the model must not keep the sender's money on
+    // this path (100% fee probe 2026-12-18: 100 vanished, locked stayed 0).
     if (received <= 0n) fail("NothingReceived");
+    this.balances.set(from, this.balanceOf(from) - amount);
     this.locked += received;
     return received;
   }

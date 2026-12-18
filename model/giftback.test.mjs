@@ -170,3 +170,17 @@ test("conservation under a deterministic random workload", () => {
   }
   assert.equal(m.locked, 0n);
 });
+
+test("100% fee: NothingReceived keeps sender whole; absurd fees rejected", () => {
+  // Regression 2026-12-18: #pull debited before the NothingReceived
+  // check, so a 100%-fee token burned the sender's money in the model
+  // (the contract reverts atomically). Negative fees minted principal.
+  const m = setup({ feeBps: 10000 });
+  throwsCode(() => create(m, 100n), "NothingReceived");
+  assert.equal(m.balanceOf("sender"), 1_000_000n);
+  assert.equal(m.locked, 0n);
+  assert.equal(m.cardCount(), 0);
+  throwsCode(() => new GiftBackModel({ feeBps: -1 }), "InvalidAmount");
+  throwsCode(() => new GiftBackModel({ feeBps: 10001 }), "InvalidAmount");
+  throwsCode(() => new GiftBackModel({ feeBps: 1.5 }), "InvalidAmount");
+});
