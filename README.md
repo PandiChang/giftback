@@ -6,11 +6,25 @@ back whatever is left.
 
 > **Status (honest box):** contract + tests + accounting model are complete
 > in this repo (`cargo test` 10/10, model tests 7/7, Wasm builds with
-> `stellar contract build`). Testnet deployment is pending: the contract ID and demo
-> transaction hashes will be filled in here once deployed, and are **not**
-> claimed before then. Nothing in this repo is a mock of the contract
-> itself; `model/` is a labelled accounting mirror for reviewers without a
-> Rust toolchain.
+> `stellar contract build`), and the contract is **deployed on Stellar
+> testnet** with a full demo run on-chain (below). Nothing in this repo is
+> a mock of the contract itself; `model/` is a labelled accounting mirror
+> for reviewers without a Rust toolchain.
+>
+> **Testnet deployment (2026-12-24):**
+> - Contract ID: `CDLFMULX3GU7COJKSAFG5FRR3WMEO3YH3G54LTAVTDD4ZSCCZPZL4LBW`
+>   ([explorer](https://stellar.expert/explorer/testnet/contract/CDLFMULX3GU7COJKSAFG5FRR3WMEO3YH3G54LTAVTDD4ZSCCZPZL4LBW))
+> - Wasm hash: `e5a3c20c25014ab4ac031a679271122925daedeb688da7e0dc75ffd14896c326`
+> - Upload tx: [`e57a65ba…5bd35`](https://stellar.expert/explorer/testnet/tx/e57a65bac31adc3c71848ef4d308466925223160919e65dca88af66c9855bd35)
+> - Deploy tx: [`82b7fede…684c`](https://stellar.expert/explorer/testnet/tx/82b7fedea6ceff667f04de2d376d74504c263930114dfca934e2dad54a1f684c)
+> - Demo card 1 (create 10 XLM → 1 XLM bonus → redeem → regift → redeem):
+>   [`f6fea631…67e7b9`](https://stellar.expert/explorer/testnet/tx/f6fea631a89604888bf5dcd141e48abc5df4f361134a4e7ed40c94801067e7b9),
+>   [`fa2c6d51…a3a3`](https://stellar.expert/explorer/testnet/tx/fa2c6d51f93c508a95a718b37807eacff5bde29bce7d360cb29e8928fd1ab5a3),
+>   [`a3cd9f27…dbda2`](https://stellar.expert/explorer/testnet/tx/a3cd9f27a596b239de1ed07866d98f1abfa576572838981cc3913f85e92dbda2),
+>   [`04a3e531…8bdf`](https://stellar.expert/explorer/testnet/tx/04a3e5318f96dc461a2115f56f7aa05dd196c550ca9e7f207c00a5ac645c8bdf),
+>   [`5c13b0ed…bb5`](https://stellar.expert/explorer/testnet/tx/5c13b0edce0a6511f875479f9c0a296192381ba994c76c09b182fb79d4f2abb5)
+> - Demo card 2 expiry give-back (2 XLM principal → sender, 0.2 XLM bonus →
+>   merchant): [`112b3a87…ae26`](https://stellar.expert/explorer/testnet/tx/112b3a8761f0af1a0afbc7d4b8a5b6a949a7763b14a9b2b39419bf25aeecae26)
 
 ## The problem
 

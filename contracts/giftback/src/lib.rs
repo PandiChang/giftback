@@ -158,6 +158,13 @@ impl GiftBack {
         if recipient == merchant {
             return Err(Error::InvalidParty);
         }
+        // The contract itself can never sign, redeem or receive a refund:
+        // naming it as a party (or as the token) would lock funds in a
+        // card nobody can settle. Reject before any money moves.
+        let me = env.current_contract_address();
+        if sender == me || recipient == me || merchant == me || token == me {
+            return Err(Error::InvalidParty);
+        }
         let now = env.ledger().timestamp();
         if expires_at <= now {
             return Err(Error::InvalidExpiry);
@@ -335,7 +342,10 @@ impl GiftBack {
             return Err(Error::InvalidParty);
         }
         Self::require_active_unexpired(&env, &card)?;
-        if new_recipient == card.merchant || new_recipient == card.recipient {
+        if new_recipient == card.merchant
+            || new_recipient == card.recipient
+            || new_recipient == env.current_contract_address()
+        {
             return Err(Error::InvalidParty);
         }
         card.recipient = new_recipient.clone();

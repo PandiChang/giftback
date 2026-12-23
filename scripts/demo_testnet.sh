@@ -58,7 +58,7 @@ invoke() { # invoke <source-identity> <function> [args...]
 
 NOW="$(date +%s)"
 EXPIRY=$((NOW + 30 * 24 * 3600))          # 30 days
-SHORT_EXPIRY=$((NOW + 100))               # ~100 seconds, for the give-back
+SHORT_EXPIRY=$((NOW + 600))               # ~10 min: ledger clock can run ahead of local clock
 
 echo "== create card: 10 XLM (100000000 stroops) sender -> recipient @ merchant =="
 invoke giftback-sender create_card \

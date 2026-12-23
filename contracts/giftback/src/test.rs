@@ -223,8 +223,27 @@ fn invalid_inputs_are_rejected_without_moving_money() {
     ));
     assert_eq!(f.client.card_count(), 0);
     assert_eq!(f.contract_balance(), 0);
+    // The contract itself as any party (or token) would lock funds forever.
+    for (s, r, m, t) in [
+        (&f.contract_id, &f.recipient, &f.merchant, &f.token),
+        (&f.sender, &f.contract_id, &f.merchant, &f.token),
+        (&f.sender, &f.recipient, &f.contract_id, &f.token),
+        (&f.sender, &f.recipient, &f.merchant, &f.contract_id),
+    ] {
+        assert!(matches!(
+            f.client.try_create_card(s, r, m, t, &10, &(NOW + DAY)),
+            Err(Ok(Error::InvalidParty))
+        ));
+    }
+    assert_eq!(f.client.card_count(), 0);
+    assert_eq!(f.contract_balance(), 0);
 
     let id = f.create(60, NOW + 30 * DAY);
+    // Regifting to the contract is likewise rejected.
+    assert!(matches!(
+        f.client.try_regift(&f.recipient, &id, &f.contract_id.clone()),
+        Err(Ok(Error::InvalidParty))
+    ));
     // Over-redeem, wrong redeemer, bonus from a non-merchant, top-up by a
     // non-sender, unknown card.
     assert!(matches!(
