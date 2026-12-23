@@ -142,6 +142,7 @@ states reject every further action, so a card can never settle twice.
 contracts/giftback/   Soroban contract (Rust, soroban-sdk 30.0.0) + tests
 model/                dependency-free JS mirror of the accounting rules + tests
 scripts/              testnet deploy + end-to-end demo (Stellar CLI)
+VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照)
 AGENTS.md             build/test/deploy commands and invariants for reviewers
 ```
 
