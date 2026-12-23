@@ -6,10 +6,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Hard network guard: this script must never touch mainnet. Any NETWORK
+# value other than exactly "testnet" (including a preset mainnet value in
+# the environment) aborts before any identity is created or funded.
+NETWORK="${NETWORK:-testnet}"
+if [ "$NETWORK" != "testnet" ]; then
+  echo "Refusing to run: NETWORK must be exactly 'testnet' (got '$NETWORK')." >&2
+  exit 1
+fi
+
 command -v stellar >/dev/null || { echo "stellar CLI not found: https://developers.stellar.org/docs/tools/cli"; exit 1; }
 
-NETWORK="${NETWORK:-testnet}"
 DEPLOYER="${DEPLOYER:-giftback-deployer}"
+echo "Network: $NETWORK (hard-checked)  Deployer identity: $DEPLOYER"
 
 if ! stellar keys address "$DEPLOYER" >/dev/null 2>&1; then
   echo "Generating throwaway testnet identity: $DEPLOYER"

@@ -7,11 +7,25 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Hard network guard: this script must never touch mainnet. Any NETWORK
+# value other than exactly "testnet" aborts before any identity is created,
+# funded, or used to sign, and the deployment record must also say testnet.
+NETWORK="${NETWORK:-testnet}"
+if [ "$NETWORK" != "testnet" ]; then
+  echo "Refusing to run: NETWORK must be exactly 'testnet' (got '$NETWORK')." >&2
+  exit 1
+fi
+
 command -v stellar >/dev/null || { echo "stellar CLI not found"; exit 1; }
 [ -f deployment.testnet.json ] || { echo "Run scripts/deploy_testnet.sh first"; exit 1; }
 
-NETWORK="${NETWORK:-testnet}"
+DEPLOYED_NETWORK="$(python3 -c 'import json;print(json.load(open("deployment.testnet.json")).get("network",""))')"
+if [ "$DEPLOYED_NETWORK" != "testnet" ]; then
+  echo "Refusing to run: deployment.testnet.json network must be 'testnet' (got '$DEPLOYED_NETWORK')." >&2
+  exit 1
+fi
 CONTRACT_ID="$(python3 -c 'import json;print(json.load(open("deployment.testnet.json"))["contract_id"])')"
+echo "Network: $NETWORK (hard-checked, deployment record agrees)"
 # Native XLM Stellar Asset Contract on this network (no trustline needed).
 XLM_SAC="$(stellar contract id asset --asset native --network "$NETWORK")"
 echo "Contract: $CONTRACT_ID"
@@ -31,9 +45,15 @@ MERCHANT_ADDR="$(ensure_identity giftback-merchant)"
 FRIEND_ADDR="$(ensure_identity giftback-friend)"
 echo "sender=$SENDER_ADDR recipient=$RECIPIENT_ADDR merchant=$MERCHANT_ADDR friend=$FRIEND_ADDR"
 
+# Every invocation's full output (including any transaction hash the CLI
+# prints) is appended to a timestamped log so demo evidence survives the
+# terminal and can be copied into the submission.
+DEMO_LOG="demo-testnet-$(date +%Y%m%d-%H%M%S).log"
+echo "Demo log: $DEMO_LOG"
 invoke() { # invoke <source-identity> <function> [args...]
   local source="$1"; shift
-  stellar contract invoke --id "$CONTRACT_ID" --source "$source" --network "$NETWORK" -- "$@"
+  echo ">> invoke $source $*" >> "$DEMO_LOG"
+  stellar contract invoke --id "$CONTRACT_ID" --source "$source" --network "$NETWORK" -- "$@" | tee -a "$DEMO_LOG"
 }
 
 NOW="$(date +%s)"
@@ -79,3 +99,4 @@ invoke giftback-friend expire_refund --card_id "$SHORT_ID"
 invoke giftback-sender get_card --card_id "$SHORT_ID"
 
 echo "Demo complete. Contract: $CONTRACT_ID"
+echo "Full invocation output saved to $DEMO_LOG"
