@@ -4,6 +4,12 @@
 stablecoin into a gift card for one recipient at one merchant — and gives
 back whatever is left.
 
+
+**The 33/33/34 story:** three friends split a 100-unit gift card; naive
+rounding loses a unit (33+33+33=99). GiftBack's largest-remainder split
+gives 33/33/34 and the promotion bonus 3/3/4 — every unit accounted,
+conservation-checked on-chain and in the demo (scenario A).
+
 ## Judge in 2 minutes
 
 1. **Feel it (30s, no wallet/toolchain):** open the hosted demo at
