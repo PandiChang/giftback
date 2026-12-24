@@ -42,7 +42,12 @@ them with Friendbot. Never run them with mainnet identities.
 - Model mirror: `model/giftback.mjs` (labelled model, not chain execution)
 - Deployment record (after running the script): `deployment.testnet.json`
 - Interactive demo: `demo.html` (offline simulation, core tested by
-  `scripts/test_demo.mjs`); merchant math: `docs/MERCHANT-ECONOMICS.md`
+  `scripts/test_demo.mjs`); merchant math: `docs/MERCHANT-ECONOMICS.md`.
+  Static-hosting prep is in place (`index.html` redirects to `demo.html`,
+  `.nojekyll` serves files as-is) but GitHub Pages is **not enabled yet** —
+  do not link a `github.io` URL until Pages is switched on (Settings →
+  Pages → Deploy from a branch → `main` / root) and the live URL is
+  verified opening the demo.
 - CI workflow (cargo + node suites) is prepared locally at
   `.github/workflows/ci.yml` but not yet pushed: the current GitHub token
   lacks the `workflow` scope, so pushing it is rejected. Land it with a

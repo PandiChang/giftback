@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GiftBack — interactive accounting demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
 <style>
   body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1a1a2e}
   h1{margin-bottom:.2rem} .sub{color:#555;margin-top:0}
@@ -25,14 +26,14 @@
 <body>
 <h1>GiftBack — gift cards that give back what's left</h1>
 <p class="sub">Interactive demo of the exact accounting rules in the Soroban contract.</p>
-<p class="warn"><b>What this is / is not:</b> a local, offline simulation of the
+<p class="warn"><b>What this is / is not:</b> an in-browser, offline-capable simulation of the
 contract's money rules (same cumulative bonus formula, same give-back) so a
 reviewer can feel the flow in 30 seconds with no wallet and no toolchain.
 It does <b>not</b> sign or submit transactions. The real contract is deployed
 on Stellar testnet — contract
 <code>CDLFMULX3GU7COJKSAFG5FRR3WMEO3YH3G54LTAVTDD4ZSCCZPZL4LBW</code>,
 with create/bonus/redeem/regift/expiry transactions linked in
-<a href="README.md">README.md</a>. Amounts below are whole demo units.</p>
+<a href="https://github.com/PandiChang/giftback#judge-in-2-minutes">the repo README</a>. Amounts below are whole demo units.</p>
 
 <div class="grid">
   <div class="box">Card principal left<b id="principal">—</b></div>
