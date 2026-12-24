@@ -184,3 +184,27 @@ test("100% fee: NothingReceived keeps sender whole; absurd fees rejected", () =>
   throwsCode(() => new GiftBackModel({ feeBps: 10001 }), "InvalidAmount");
   throwsCode(() => new GiftBackModel({ feeBps: 1.5 }), "InvalidAmount");
 });
+
+test("late bonus catches up at next redemption; regift role edges", () => {
+  const m = setup();
+  const id = create(m); // principal 100, no bonus yet
+  // Redeem 90 before any bonus exists: merchant paid principal only.
+  assert.equal(m.redeem({ recipient: "recipient", cardId: id, amount: 90n, now: NOW }), 90n);
+  // Merchant adds bonus late; the cumulative target jumps to
+  // floor(10 * 91 / 100) = 9 at the next 1-unit redemption, so the
+  // recipient's spend releases 9 of the merchant's own bonus at once.
+  m.addBonus({ merchant: "merchant", cardId: id, amount: 10n, now: NOW });
+  assert.equal(m.redeem({ recipient: "recipient", cardId: id, amount: 1n, now: NOW }), 10n);
+  assert.equal(m.getCard(id).bonusReleased, 9n);
+  assert.equal(m.locked, m.expectedLocked());
+  // Regifting back to the sender is allowed (their own money, no
+  // arbitrage); regifting to the merchant is not.
+  throwsCode(
+    () => m.regift({ recipient: "recipient", cardId: id, newRecipient: "merchant", now: NOW }),
+    "InvalidParty",
+  );
+  m.regift({ recipient: "recipient", cardId: id, newRecipient: "sender", now: NOW });
+  assert.equal(m.redeem({ recipient: "sender", cardId: id, amount: 9n, now: NOW }), 10n);
+  assert.equal(m.getCard(id).status, "Exhausted");
+  assert.equal(m.locked, 0n);
+});

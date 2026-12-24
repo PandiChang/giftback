@@ -4,7 +4,7 @@
 
 ```bash
 cargo test                              # Soroban contract unit tests
-node --test model/giftback.test.mjs     # accounting-model tests (Node 22+)
+node --test model/giftback.test.mjs scripts/test_demo.mjs  # model + demo-core tests (Node 22+)
 stellar contract build                  # Wasm build (Stellar CLI 30.x)
 ```
 
@@ -22,10 +22,11 @@ them with Friendbot. Never run them with mainnet identities.
 
 1. Conservation: contract token balance always equals the sum over all
    cards of `principal_left + bonus_left`.
-2. Bonus: cumulative released bonus equals
-   `floor(bonus_total * redeemed_principal / principal_total)`, except it
-   never decreases after a top-up and equals `bonus_total` exactly when the
-   card is exhausted.
+2. Bonus: at each redemption the cumulative released bonus moves to
+   `floor(bonus_total * redeemed_principal / principal_total)`; it never
+   decreases after a top-up, a bonus added after partial redemption is
+   caught up at the next redemption, and it equals `bonus_total` exactly
+   when the card is exhausted.
 3. Terminal states (`Exhausted`, `ExpiredRefunded`, `Cancelled`) reject
    every mutating call; a card settles at most once.
 4. Time boundary: spending actions require `now < expires_at`;
@@ -40,3 +41,9 @@ them with Friendbot. Never run them with mainnet identities.
 - Contract: `contracts/giftback/src/lib.rs`, tests in `src/test.rs`
 - Model mirror: `model/giftback.mjs` (labelled model, not chain execution)
 - Deployment record (after running the script): `deployment.testnet.json`
+- Interactive demo: `demo.html` (offline simulation, core tested by
+  `scripts/test_demo.mjs`); merchant math: `docs/MERCHANT-ECONOMICS.md`
+- CI workflow (cargo + node suites) is prepared locally at
+  `.github/workflows/ci.yml` but not yet pushed: the current GitHub token
+  lacks the `workflow` scope, so pushing it is rejected. Land it with a
+  workflow-scoped token or via the GitHub web UI, then add the badge.

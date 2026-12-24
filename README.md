@@ -4,8 +4,24 @@
 stablecoin into a gift card for one recipient at one merchant — and gives
 back whatever is left.
 
+## Judge in 2 minutes
+
+1. **Feel it (30s, no wallet/toolchain):** open [`demo.html`](demo.html) in
+   a browser — a local simulation of the exact accounting rules (create →
+   bonus → partial redeem → regift → expiry give-back, with a live
+   conservation check). It signs nothing; the real thing is on testnet.
+2. **Verify it on-chain (30s):** the testnet contract and every demo
+   transaction are linked in the status box below.
+3. **Run the tests (60s):** `cargo test` (10/10) and
+   `node --test model/giftback.test.mjs scripts/test_demo.mjs` (11/11).
+   A CI workflow running exactly these suites is prepared and pending a
+   token with workflow scope to land (see AGENTS.md).
+4. **Check the market math:** [`docs/MERCHANT-ECONOMICS.md`](docs/MERCHANT-ECONOMICS.md)
+   prices the promotion exactly (including the honest "no live merchants
+   yet" status and what a pilot would need to prove).
+
 > **Status (honest box):** contract + tests + accounting model are complete
-> in this repo (`cargo test` 10/10, model tests 7/7, Wasm builds with
+> in this repo (`cargo test` 10/10, model tests 8/8, demo-core tests 3/3, Wasm builds with
 > `stellar contract build`), and the contract is **deployed on Stellar
 > testnet** with a full demo run on-chain (below). Nothing in this repo is
 > a mock of the contract itself; `model/` is a labelled accounting mirror
@@ -74,15 +90,16 @@ or otherwise non-standard tokens cannot inflate a card's balance.
 
 ## How to run
 
-Prerequisites: Rust 1.84+ (`rustup`), Node 22+ (model tests only), and the
+Prerequisites: a current stable Rust (`rustup`; developed and tested
+with cargo 1.100.1), Node 22+ (model tests only), and the
 Stellar CLI 30.x for deployment (`stellar`).
 
 ```bash
 # 1. Contract unit tests (no network, no keys)
 cargo test
 
-# 2. Accounting-model tests (same rules, plain Node, BigInt-exact)
-node --test model/giftback.test.mjs
+# 2. Accounting-model + browser-demo core tests (plain Node, BigInt-exact)
+node --test model/giftback.test.mjs scripts/test_demo.mjs
 
 # 3. Build the contract Wasm
 stellar contract build
@@ -114,11 +131,31 @@ them at mainnet keys.
 States: `Active -> Exhausted | ExpiredRefunded | Cancelled`. Terminal
 states reject every further action, so a card can never settle twice.
 
+```mermaid
+stateDiagram-v2
+    [*] --> Active: create_card (sender funds principal)
+    Active --> Active: add_bonus / top_up / redeem (partial) / regift
+    Active --> Exhausted: redeem drains principal (bonus dust swept)
+    Active --> Cancelled: cancel (sender + recipient both sign)
+    Active --> ExpiredRefunded: expire_refund (anyone, after expiry)
+    Exhausted --> [*]
+    Cancelled --> [*]
+    ExpiredRefunded --> [*]
+```
+
+Why this is not generic escrow: two funders (sender principal, merchant
+bonus), partial redemptions to a named merchant, bonus releasing
+*proportionally to principal spent*, regifting, and permissionless expiry
+settlement refunding both funders — removing any piece breaks the
+promotion economics in `docs/MERCHANT-ECONOMICS.md`.
+
 ## Security notes & limitations
 
 - **No admin, no pause, no protocol fee.** The deployer cannot move any
-  card's funds. Every action checks `require_auth` first, then that the
-  signer matches the party recorded on the card.
+  card's funds. Every party action checks `require_auth` and that the
+  signer matches the party recorded on the card (`cancel` requires both
+  sender and recipient); `expire_refund` is deliberately permissionless
+  and the read-only views need no auth.
 - **Time boundary is exact:** redeem/regift/top-up/bonus/cancel require
   `now < expires_at`; `expire_refund` requires `now >= expires_at`.
 - **Checked arithmetic everywhere;** the bonus formula uses a
@@ -130,9 +167,17 @@ states reject every further action, so a card can never settle twice.
 - **Token choice is the sender's:** the contract is permissionless and does
   not whitelist tokens. Recipients/merchants should verify the token
   contract address on the card before relying on it.
-- **Storage rent:** card entries extend their TTL on every write. A card
-  left untouched for a very long time may be archived; anyone can restore
-  the entry and continue — archiving never destroys funds.
+- **Storage rent:** card entries extend their TTL on every write
+  (~58 days at 5s/ledger, well under the 2-year max card life). A card
+  left untouched longer than that may be archived; anyone can restore
+  the entry (a separate restore transaction, rent paid by the restorer)
+  and then continue, including triggering the expiry give-back —
+  archiving never destroys funds, but the refund is not one-click for a
+  long-dormant card.
+- **Party addresses:** the contract rejects itself as sender/recipient/
+  merchant/token, but it cannot detect every unspendable address. In
+  particular, never name the token's own contract address as merchant or
+  recipient: payouts sent there cannot be signed for and would lock.
 - Not audited. This is hackathon software; do not put mainnet money in it
   without an audit.
 
@@ -141,7 +186,9 @@ states reject every further action, so a card can never settle twice.
 ```
 contracts/giftback/   Soroban contract (Rust, soroban-sdk 30.0.0) + tests
 model/                dependency-free JS mirror of the accounting rules + tests
-scripts/              testnet deploy + end-to-end demo (Stellar CLI)
+demo.html             single-file interactive accounting demo (offline, no wallet)
+docs/                 merchant economics: worked promotion math + honest status
+scripts/              testnet deploy + end-to-end demo (Stellar CLI), demo tests
 VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照)
 AGENTS.md             build/test/deploy commands and invariants for reviewers
 ```

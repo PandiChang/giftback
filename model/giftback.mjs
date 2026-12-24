@@ -3,9 +3,13 @@
 // to verify the money rules without a Rust toolchain.
 //
 // This is a MODEL, not chain execution: balances live in a Map, "signing"
-// is passing the actor name, and time is an explicit `now` argument. Every
-// rule, error and rounding decision matches the contract; the contract is
-// the source of truth once deployed.
+// is passing the actor name, and time is an explicit `now` argument. The
+// accounting rules, errors and rounding match the contract, with three
+// model-only simplifications: there is no contract address, so the
+// contract-as-party rejection has no counterpart; `cancel` takes two
+// agreement booleans instead of two signatures; and `fund()` is a test
+// harness for seeding wallet balances, not a contract function. The
+// contract is the source of truth once deployed.
 //
 // Amounts are BigInt (stroops), so arithmetic is exact at any scale; the
 // contract's i128 Overflow error therefore has no model counterpart.
@@ -47,7 +51,9 @@ export class GiftBackModel {
   }
 
   fund(account, amount) {
-    this.balances.set(account, this.balanceOf(account) + toBig(amount));
+    amount = toBig(amount);
+    if (amount < 0n) fail("InvalidAmount"); // harness must not mint debt
+    this.balances.set(account, this.balanceOf(account) + amount);
   }
 
   balanceOf(account) {

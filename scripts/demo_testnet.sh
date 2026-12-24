@@ -2,7 +2,8 @@
 # End-to-end GiftBack demo on Stellar testnet.
 # Walks one card through: create -> merchant bonus -> partial redeem ->
 # regift -> redeem by the new recipient, and a second short-lived card
-# through expiry give-back. Takes ~2 minutes (waits for the short expiry).
+# through expiry give-back. Takes ~11 minutes (waits out the ~10-minute
+# short expiry; the ledger clock can run ahead of the local clock).
 # Requires deployment.testnet.json from scripts/deploy_testnet.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -82,12 +83,15 @@ invoke giftback-friend redeem --recipient "$FRIEND_ADDR" --card_id "$CARD_ID" --
 echo "== card state =="
 invoke giftback-sender get_card --card_id "$CARD_ID"
 
-echo "== second card with ~100s expiry, to show the give-back =="
+echo "== second card with ~10min expiry, to show the give-back =="
 invoke giftback-sender create_card \
   --sender "$SENDER_ADDR" --recipient "$RECIPIENT_ADDR" --merchant "$MERCHANT_ADDR" \
   --token "$XLM_SAC" --amount 20000000 --expires_at "$SHORT_EXPIRY"
 SHORT_ID="$(invoke giftback-sender card_count | tr -d '"')"
 invoke giftback-merchant add_bonus --merchant "$MERCHANT_ADDR" --card_id "$SHORT_ID" --amount 2000000
+# Note: on a fresh run this redeem succeeds, so the give-back below
+# returns 1.5 XLM principal / 0.15 XLM bonus. (In the recorded 2026-12-24
+# run the redeem hit CardExpired, so that tx returned the full 2 / 0.2.)
 invoke giftback-recipient redeem --recipient "$RECIPIENT_ADDR" --card_id "$SHORT_ID" --amount 5000000
 
 echo "Waiting for expiry of card $SHORT_ID..."

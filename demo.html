@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GiftBack — interactive accounting demo</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1a1a2e}
+  h1{margin-bottom:.2rem} .sub{color:#555;margin-top:0}
+  .warn{background:#fff7e0;border:1px solid #e6c860;border-radius:8px;padding:.6rem .9rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem;margin:1rem 0}
+  .box{border:1px solid #ccd;border-radius:8px;padding:.7rem .9rem;background:#f8f9ff}
+  .box b{display:block;font-size:1.5rem}
+  button{margin:.25rem .25rem .25rem 0;padding:.5rem .9rem;border-radius:8px;border:1px solid #446;background:#eef;cursor:pointer;font-size:.95rem}
+  button:disabled{opacity:.4;cursor:default}
+  input{width:5rem;padding:.45rem;border-radius:8px;border:1px solid #aab}
+  #log{background:#111;color:#cfe8cf;border-radius:8px;padding:.8rem 1rem;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:.88rem;min-height:7rem}
+  .ok{color:#0a7d2c;font-weight:700}
+</style>
+</head>
+<body>
+<h1>GiftBack — gift cards that give back what's left</h1>
+<p class="sub">Interactive demo of the exact accounting rules in the Soroban contract.</p>
+<p class="warn"><b>What this is / is not:</b> a local, offline simulation of the
+contract's money rules (same cumulative bonus formula, same give-back) so a
+reviewer can feel the flow in 30 seconds with no wallet and no toolchain.
+It does <b>not</b> sign or submit transactions. The real contract is deployed
+on Stellar testnet — contract
+<code>CDLFMULX3GU7COJKSAFG5FRR3WMEO3YH3G54LTAVTDD4ZSCCZPZL4LBW</code>,
+with create/bonus/redeem/regift/expiry transactions linked in
+<a href="README.md">README.md</a>. Amounts below are whole demo units.</p>
+
+<div class="grid">
+  <div class="box">Card principal left<b id="principal">—</b></div>
+  <div class="box">Bonus left (unreleased)<b id="bonus">—</b></div>
+  <div class="box">Recipient<b id="recipient">—</b></div>
+  <div class="box">Status<b id="status">no card</b></div>
+  <div class="box">Sender wallet<b id="wSender">100</b></div>
+  <div class="box">Merchant wallet<b id="wMerchant">50</b></div>
+  <div class="box">Recipient wallet (spent value goes to merchant)<b id="wRecipient">0</b></div>
+  <div class="box">Conservation check<b id="conservation" class="ok">—</b></div>
+</div>
+
+<div>
+  <button id="bCreate">1. Sender creates card: 100</button>
+  <button id="bBonus" disabled>2. Merchant adds bonus: 10</button>
+  <button id="bRedeem33" disabled>3. Redeem 33</button>
+  <button id="bRegift" disabled>4. Regift to Friend</button>
+  <button id="bExpire" disabled>5. Expire → give-back</button>
+  <button id="bReset">Reset</button>
+</div>
+<div>
+  <label>Custom redeem <input id="amt" type="number" min="1" value="10"></label>
+  <button id="bRedeemCustom" disabled>Redeem custom amount</button>
+  <button id="bCancel" disabled>Joint cancel (sender + recipient)</button>
+</div>
+<p>Try the rounding story: create 100, bonus 10, redeem 33 / 33 / 34 — the
+merchant receives bonus 3 / 3 / 4, exactly 10 in total, no dust stranded.
+Or redeem only part, then expire: unspent principal returns to the sender
+and unreleased bonus returns to the merchant. That is the anti-breakage
+point: nobody profits from money nobody spent.</p>
+<div id="log"></div>
+
+<script id="giftback-core">
+// Pure accounting core — mirrors contracts/giftback and model/giftback.mjs.
+// Extracted and unit-tested by scripts/test_demo.mjs (node, no browser).
+function makeGiftBackDemo() {
+  const wallets = { Sender: 100, Merchant: 50, Recipient: 0, Friend: 0 };
+  let card = null;
+  const total = () =>
+    Object.values(wallets).reduce((a, b) => a + b, 0) +
+    (card ? card.principalLeft + card.bonusLeft : 0);
+  const initialTotal = total();
+  function need(cond, msg) { if (!cond) throw new Error(msg); }
+  function active() { need(card && card.status === "Active", "card not active"); }
+  return {
+    wallets,
+    get card() { return card; },
+    conservationOk() { return total() === initialTotal; },
+    create(amount) {
+      need(!card, "card exists; reset first");
+      need(Number.isInteger(amount) && amount > 0, "amount must be a positive integer");
+      need(wallets.Sender >= amount, "sender balance too low");
+      wallets.Sender -= amount;
+      card = { principalTotal: amount, principalLeft: amount, bonusTotal: 0,
+               bonusLeft: 0, bonusReleased: 0, redeemedPrincipal: 0,
+               recipient: "Recipient", status: "Active" };
+      return card;
+    },
+    addBonus(amount) {
+      active();
+      need(Number.isInteger(amount) && amount > 0, "amount must be a positive integer");
+      need(wallets.Merchant >= amount, "merchant balance too low");
+      wallets.Merchant -= amount;
+      card.bonusTotal += amount; card.bonusLeft += amount;
+    },
+    redeem(amount) {
+      active();
+      need(Number.isInteger(amount) && amount > 0, "amount must be a positive integer");
+      need(amount <= card.principalLeft, "redeem exceeds principal left");
+      card.principalLeft -= amount;
+      card.redeemedPrincipal += amount;
+      const target = card.principalLeft === 0
+        ? card.bonusTotal
+        : Math.floor(card.bonusTotal * card.redeemedPrincipal / card.principalTotal);
+      const bonusNow = Math.max(0, target - card.bonusReleased);
+      card.bonusReleased += bonusNow; card.bonusLeft -= bonusNow;
+      if (card.principalLeft === 0) card.status = "Exhausted";
+      wallets.Merchant += amount + bonusNow;
+      return { principal: amount, bonusNow, paidToMerchant: amount + bonusNow };
+    },
+    regift(newRecipient) {
+      active();
+      need(newRecipient !== "Merchant" && newRecipient !== card.recipient, "invalid new recipient");
+      card.recipient = newRecipient;
+    },
+    close(status) {
+      active();
+      const toSender = card.principalLeft, toMerchant = card.bonusLeft;
+      card.principalLeft = 0; card.bonusLeft = 0; card.status = status;
+      wallets.Sender += toSender; wallets.Merchant += toMerchant;
+      return { toSender, toMerchant };
+    },
+  };
+}
+</script>
+<script>
+let demo = makeGiftBackDemo();
+const $ = (id) => document.getElementById(id);
+const lines = [];
+function log(s) { lines.push(s); $("log").textContent = lines.join("\n"); }
+function render() {
+  const c = demo.card;
+  $("principal").textContent = c ? c.principalLeft : "—";
+  $("bonus").textContent = c ? c.bonusLeft : "—";
+  $("recipient").textContent = c ? c.recipient : "—";
+  $("status").textContent = c ? c.status : "no card";
+  $("wSender").textContent = demo.wallets.Sender;
+  $("wMerchant").textContent = demo.wallets.Merchant;
+  $("wRecipient").textContent = demo.wallets.Recipient + demo.wallets.Friend;
+  $("conservation").textContent = demo.conservationOk() ? "OK — every unit accounted for" : "BROKEN";
+  const active = c && c.status === "Active";
+  $("bCreate").disabled = !!c;
+  for (const id of ["bBonus","bRedeem33","bRegift","bExpire","bRedeemCustom","bCancel"])
+    $(id).disabled = !active;
+}
+function act(fn) { try { fn(); } catch (e) { log("Rejected: " + e.message); } render(); }
+$("bCreate").onclick = () => act(() => { demo.create(100); log("Sender locked 100 into a card for Recipient at Merchant."); });
+$("bBonus").onclick = () => act(() => { demo.addBonus(10); log("Merchant added 10 bonus — released only as principal is redeemed."); });
+function doRedeem(n) {
+  const r = demo.redeem(n);
+  log(`Redeemed ${r.principal} principal + ${r.bonusNow} bonus = ${r.paidToMerchant} paid to Merchant.`);
+}
+$("bRedeem33").onclick = () => act(() => doRedeem(33));
+$("bRedeemCustom").onclick = () => act(() => doRedeem(Number($("amt").value)));
+$("bRegift").onclick = () => act(() => { demo.regift("Friend"); log("Card regifted to Friend; balances and merchant unchanged."); });
+$("bExpire").onclick = () => act(() => { const r = demo.close("ExpiredRefunded");
+  log(`Expiry give-back: ${r.toSender} principal → Sender, ${r.toMerchant} unreleased bonus → Merchant. No breakage.`); });
+$("bCancel").onclick = () => act(() => { const r = demo.close("Cancelled");
+  log(`Joint cancel: ${r.toSender} → Sender, ${r.toMerchant} → Merchant.`); });
+$("bReset").onclick = () => { demo = makeGiftBackDemo(); lines.length = 0; log("Reset."); render(); };
+log("Press 1 to create a card.");
+render();
+</script>
+</body>
+</html>
