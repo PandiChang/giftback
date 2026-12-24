@@ -107,6 +107,65 @@ bonus cost per converted sale, and sender willingness to gift larger
 amounts when the unspent part is refundable. Until then, no conversion or
 revenue figure is claimed.
 
+**Promotion sensitivity (arithmetic, not pilot data):** principal 100,
+bonus 10. Merchant promotion cost is always exactly the redeemed
+principal × bonus rate, and unspent value returns instead of stranding:
+
+| Redemption | Merchant receives | Sender gets back | Unreleased bonus back to merchant | Merchant promo cost |
+|---|---|---|---|---|
+| 0% | 0 | 100 | 10 | 0 |
+| 30% | 33 | 70 | 7 | 3 |
+| 60% | 66 | 40 | 4 | 6 |
+| 80% | 88 | 20 | 2 | 8 |
+| 100% | 110 | 0 | 0 | 10 |
+
+The honest trade-off: a merchant also gives up breakage income and
+prepaid float. Large chains that profit from those are therefore *not*
+the wedge; the wedge is merchants who never see breakage and currently
+pay for promotions upfront — crypto-native shops, employers, and aid
+programs. Symmetrically, the sender's expected stranded loss on a
+conventional card grows with face value, so the give-back matters most
+for larger and bulk-issued cards, and least for small cards where wallet
+friction dominates.
+
+**Addressable wedge, bottom-up (labelled assumptions, not a TAM claim):**
+the $29.1 billion USD figure above is the size of the problem, not
+GiftBack's market. Illustrative scenarios — merchants × cards/month ×
+face value: a 10-merchant pilot at 50 cards of $50.00 USD is
+$300,000.00 USD/year of principal flow; 50 merchants at 100 × $50.00 USD
+is $3,000,000.00 USD/year; 200 at 100 × $75.00 USD is
+$18,000,000.00 USD/year; 1,000 at 200 × $50.00 USD is
+$120,000,000.00 USD/year. If merchant tooling ever charged 0.5% of flow,
+those scenarios imply $15,000.00 / $90,000.00 / $600,000.00 USD/year at
+the last three scales — pure sensitivity arithmetic with **zero
+willingness-to-pay evidence**; a pilot should be free in exchange for
+data. Stellar retail-merchant density and recipient wallet penetration
+are the real bottlenecks, which is why the wedge order above starts
+where recipients already have, or can be bulk-issued, wallets.
+
+**Competitive position, including the weak spot:** conventional issuers
+keep breakage and own distribution; crypto gift-card resellers sell
+conventional codes (the code still expires worthless) and own the brand
+catalogue; generic escrow has no partial redemption, proportional second
+funder, regift, or dual give-back. GiftBack occupies only the
+"merchant issues its own card, bonus paid per real sale, unspent value
+auto-returns" cell — and currently has **no distribution** (no merchant
+directory, no point-of-sale/SEP-7 flow yet), stated plainly as its
+weakest point.
+
+**Validation status and plan (no real signal yet):** as of this writing
+GiftBack has **zero live merchants, zero users, zero pilot interviews,
+and zero willingness-to-pay evidence** — every merchant/user number
+above is labelled arithmetic, not validation. The validation plan is:
+interview 5 merchants across the wedge segments (recording refusals and
+their reasons as signal), run a 1-merchant / 10-card pilot measuring
+redemption, regift, and expiry-refund rates against the sensitivity
+table, and probe tooling pricing only after a free pilot. If no
+interviewed merchant will pilot because breakage is their profit source,
+the wedge shifts to employer/aid issuance or the project stays an
+open-source tool. This submission claims "pilot-ready plus a validation
+plan", nothing more.
+
 ## How GiftBack fixes it
 
 1. **Create.** The sender locks tokens (XLM via its Stellar Asset Contract,
