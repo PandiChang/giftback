@@ -6,10 +6,12 @@ back whatever is left.
 
 ## Judge in 2 minutes
 
-1. **Feel it (30s, no wallet/toolchain):** clone or download this repo,
-   then open [`demo.html`](demo.html) from your local copy in a browser
-   (GitHub shows the file's source, it does not run it; GitHub Pages is
-   not enabled yet, so there is no hosted demo URL to link). Try the
+1. **Feel it (30s, no wallet/toolchain):** open the hosted demo at
+   https://pandichang.github.io/giftback/ (GitHub Pages, redirects to
+   demo.html), or clone this repo and open [`demo.html`](demo.html)
+   locally. Watch the 90-second testnet demo video:
+   https://youtu.be/MVzB5a7mt5k (unlisted; locally generated slides +
+   synthetic narration, disclosed in the video description). Try the
    one-click scenarios A (rounding 33/33/34 → bonus 3/3/4), B (partial
    spend → regift → expiry give-back) and C (joint cancel) — a local
    simulation of the exact accounting rules with a live conservation
@@ -20,11 +22,8 @@ back whatever is left.
 3. **Run the tests (60s once dependencies are cached):** `cargo test`
    (10/10) and
    `node --test model/giftback.test.mjs scripts/test_demo.mjs` (12/12).
-   The exact CI definition is published at
-   [`docs/ci-workflow.yml`](docs/ci-workflow.yml); it is not yet
-   activated on GitHub Actions (the pushing token lacks the
-   `workflow` scope), so there is no CI badge — the suites above
-   were last run locally on 2026-12-24: cargo 10/10, node 12/12.
+   CI runs on GitHub Actions (`.github/workflows/ci.yml`): cargo and
+   node suites green — see the Actions tab for the latest run.
 4. **Check the market math:** [`docs/MERCHANT-ECONOMICS.md`](docs/MERCHANT-ECONOMICS.md)
    prices the promotion exactly (including the honest "no live merchants
    yet" status and what a pilot would need to prove).
@@ -462,15 +461,14 @@ contracts/giftback/   Soroban contract (Rust, soroban-sdk 30.0.0) + tests
 model/                dependency-free JS mirror of the accounting rules + tests
 demo.html             single-file interactive accounting demo (offline, no wallet;
                       open it from a local clone — GitHub only shows its source)
-index.html + .nojekyll  static-hosting prep (redirects to demo.html);
-                      GitHub Pages is not enabled yet, so no hosted URL is linked
+index.html + .nojekyll  GitHub Pages entry (redirects to demo.html);
+                      hosted at https://pandichang.github.io/giftback/
 docs/                 MERCHANT-ECONOMICS.md (worked promotion math + honest
-                      status) and ci-workflow.yml (CI definition, not yet
-                      activated on GitHub Actions — see Judge step 3)
+                      status)
 scripts/              testnet deploy + end-to-end demo (Stellar CLI), demo tests
-VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照;
-                      local synthetic-narration slide cut QC'd, not yet
-                      published — status and disclosure in the file)
+VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照);
+                      published cut: https://youtu.be/MVzB5a7mt5k
+                      (unlisted, synthetic narration disclosed)
 VIDEO-CAPTIONS.srt    timed EN captions matching the script (13 cues, 0.5–89.5s)
 AGENTS.md             build/test/deploy commands and invariants for reviewers
 LICENSE               MIT
