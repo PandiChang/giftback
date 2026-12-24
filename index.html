@@ -3,11 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="GiftBack: Stellar gift cards that give back what is left — interactive accounting demo.">
 <title>GiftBack — interactive accounting demo</title>
-<meta http-equiv="refresh" content="0; url=demo.html">
 <link rel="canonical" href="demo.html">
 </head>
 <body>
 <p>Opening the <a href="demo.html">GiftBack interactive demo</a>…</p>
+<script>
+// location.replace, not a 0-second meta refresh: a meta refresh leaves
+// this stub in history, so a judge pressing Back from the demo lands
+// here and is bounced straight forward again (back-button trap).
+// replace() swaps the stub out of history; the link above remains
+// the no-JavaScript path.
+location.replace("demo.html");
+</script>
 </body>
 </html>

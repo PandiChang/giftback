@@ -3,27 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="GiftBack: Stellar gift cards that give back what is left — interactive accounting demo of the Soroban contract rules.">
 <title>GiftBack — interactive accounting demo</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
 <style>
-  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1a1a2e}
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1a1a2e;background:#fff}
   h1{margin-bottom:.2rem} .sub{color:#555;margin-top:0}
   .warn{background:#fff7e0;border:1px solid #e6c860;border-radius:8px;padding:.6rem .9rem}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem;margin:1rem 0}
   .box{border:1px solid #ccd;border-radius:8px;padding:.7rem .9rem;background:#f8f9ff}
   .box b{display:block;font-size:1.5rem}
-  button{margin:.25rem .25rem .25rem 0;padding:.5rem .9rem;border-radius:8px;border:1px solid #446;background:#eef;cursor:pointer;font-size:.95rem}
+  /* 44px minimum touch targets for a judge on a phone; the amount
+     input also needs a 16px font or iOS Safari auto-zooms on focus
+     and the judge loses their place mid-flow. */
+  button{margin:.25rem .25rem .25rem 0;padding:.5rem .9rem;min-height:2.75rem;border-radius:8px;border:1px solid #446;background:#eef;cursor:pointer;font-size:.95rem}
   button:disabled{opacity:.4;cursor:default}
-  input{width:5rem;padding:.45rem;border-radius:8px;border:1px solid #aab}
+  input{width:5rem;padding:.45rem;min-height:2.75rem;box-sizing:border-box;font-size:1rem;border-radius:8px;border:1px solid #aab}
   #log{background:#111;color:#cfe8cf;border-radius:8px;padding:.8rem 1rem;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:.88rem;min-height:7rem}
   .ok{color:#0a7d2c;font-weight:700}
+  .bad{color:#b00020;font-weight:700}
   .bar{height:.65rem;background:#e3e6f5;border-radius:99px;overflow:hidden;margin:.25rem 0 .6rem}
   .bar i{display:block;height:100%;background:#4455cc;transition:width .3s}
-  .bar.bonus i{background:#d9930d}
+  /* Bonus fill was #d9930d: only 2.08:1 against the #e3e6f5 track,
+     under the 3:1 non-text contrast floor, so the released-bonus
+     progress was hard to see for low-vision judges. #9a6200 is
+     4.10:1 against the track and still reads as the bonus orange. */
+  .bar.bonus i{background:#9a6200}
   .presets{background:#f2f7ee;border:1px solid #b9d3a8;border-radius:8px;padding:.6rem .9rem;margin:1rem 0}
+  button:focus-visible,input:focus-visible,a:focus-visible,#status:focus-visible{outline:3px solid #4455cc;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+  code{overflow-wrap:anywhere}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hint{color:#555;font-size:.9rem}
+  @media print{button,input{display:none}#log{background:#fff;color:#000;border:1px solid #999}}
+  /* Windows forced-colors (high contrast) strips author backgrounds:
+     without this the progress fills vanish and box edges go with them,
+     leaving only the aria/text percentages. Keep the principal fill in
+     the system Highlight colour (the bonus fill keeps its orange via
+     the more specific .bar.bonus rule above) and restore borders. */
+  @media (forced-colors:active){
+    .bar{border:1px solid ButtonText}
+    .bar i{forced-color-adjust:none;background:Highlight}
+    .box,.presets,.warn{border:1px solid CanvasText}
+    button:disabled{color:GrayText;opacity:1}
+  }
 </style>
 </head>
 <body>
+<!-- One main landmark: without it a screen-reader judge has no
+     landmark navigation at all (the page's only heading is the h1),
+     so reaching the scenarios/log means tabbing or reading through
+     the whole intro. Pure wrapper, no visual or behaviour change. -->
+<main>
 <h1>GiftBack — gift cards that give back what's left</h1>
 <p class="sub">Interactive demo of the exact accounting rules in the Soroban contract.</p>
 <p class="warn"><b>What this is / is not:</b> an in-browser, offline-capable simulation of the
@@ -35,14 +67,18 @@ on Stellar testnet — contract
 with create/bonus/redeem/regift/expiry transactions linked in
 <a href="https://github.com/PandiChang/giftback#judge-in-2-minutes">the repo README</a>. Amounts below are whole demo units.</p>
 
+<noscript><p class="warn"><b>JavaScript is off:</b> the interactive scenarios need it.
+The contract, tests and testnet transactions are in
+<a href="https://github.com/PandiChang/giftback#judge-in-2-minutes">the repo README</a>.</p></noscript>
+
 <div class="grid">
   <div class="box">Card principal left<b id="principal">—</b></div>
   <div class="box">Bonus left (unreleased)<b id="bonus">—</b></div>
   <div class="box">Recipient<b id="recipient">—</b></div>
-  <div class="box">Status<b id="status">no card</b></div>
+  <div class="box">Status<b id="status" tabindex="-1">no card</b></div>
   <div class="box">Sender wallet<b id="wSender">100</b></div>
   <div class="box">Merchant wallet<b id="wMerchant">50</b></div>
-  <div class="box">Recipient wallet (spent value goes to merchant)<b id="wRecipient">0</b></div>
+  <div class="box">Recipient + Friend wallets (spent value goes to merchant)<b id="wRecipient">0</b></div>
   <div class="box">Conservation check<b id="conservation" class="ok">—</b></div>
 </div>
 
@@ -51,29 +87,51 @@ with create/bonus/redeem/regift/expiry transactions linked in
   <button id="pGiveback">B. Partial spend + regift + expiry give-back</button>
   <button id="pCancel">C. Joint cancel after partial spend</button>
   <div>Principal left <span id="principalPct"></span></div>
-  <div class="bar"><i id="principalBar" style="width:0%"></i></div>
+  <div class="bar" role="progressbar" aria-label="Principal left" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="principalBarWrap"><i id="principalBar" style="width:0%"></i></div>
   <div>Bonus released to merchant <span id="bonusPct"></span></div>
-  <div class="bar bonus"><i id="bonusBar" style="width:0%"></i></div>
+  <div class="bar bonus" role="progressbar" aria-label="Bonus released to merchant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bonusBarWrap"><i id="bonusBar" style="width:0%"></i></div>
 </div>
 <div>
   <button id="bCreate">1. Sender creates card: 100</button>
-  <button id="bBonus" disabled>2. Merchant adds bonus: 10</button>
+  <button id="bBonus" disabled>2. Merchant adds bonus: 10 (repeatable)</button>
   <button id="bRedeem33" disabled>3. Redeem 33</button>
   <button id="bRegift" disabled>4. Regift to Friend</button>
   <button id="bExpire" disabled>5. Expire → give-back</button>
   <button id="bReset">Reset</button>
 </div>
 <div>
-  <label>Custom redeem <input id="amt" type="number" min="1" value="10"></label>
+  <!-- inputmode=numeric: type=number alone still summons the full
+       keyboard (or a decimal pad) on some phones; whole units only,
+       so ask for the numeric pad. enterkeyhint labels the Enter key
+       with its actual action (redeem, see the keydown handler). -->
+  <label>Custom redeem <input id="amt" type="number" inputmode="numeric" enterkeyhint="go" autocomplete="off" min="1" step="1" value="10" aria-describedby="amtHint"></label>
+  <span class="hint" id="amtHint">Whole units, 1 up to the principal left; the button stays disabled otherwise.</span>
   <button id="bRedeemCustom" disabled>Redeem custom amount</button>
   <button id="bCancel" disabled>Joint cancel (sender + recipient)</button>
 </div>
+<p>Simulation scope: this page mirrors the accounting only. Time and
+signatures are abstracted — on-chain, expiry give-back unlocks only at
+or after the card's <code>expires_at</code>, joint cancel needs both the
+sender's and the current recipient's signature, and sender top-up exists
+on-chain but is not simulated here. Regift is shown once, to Friend;
+on-chain the current recipient can regift again (just not to the
+merchant, to themselves, or to the contract itself, which can never
+sign to spend). Regifting to the token contract's own address is
+not rejected on-chain either — nobody can sign for it, so the
+spending right would be frozen until expiry; never regift there.
+Regifting back to the sender is allowed on-chain:
+the sender then holds the spending right and joint cancel needs only
+that one signer. This page shows one local card only; on-chain, card
+ids are sequential and the read-only views need no auth, so anyone can
+enumerate every card — there is no card privacy.</p>
 <p>Try the rounding story: create 100, bonus 10, redeem 33 / 33 / 34 — the
 merchant receives bonus 3 / 3 / 4, exactly 10 in total, no dust stranded.
 Or redeem only part, then expire: unspent principal returns to the sender
 and unreleased bonus returns to the merchant. That is the anti-breakage
 point: nobody profits from money nobody spent.</p>
-<div id="log" aria-live="polite"></div>
+<div id="log" role="log" aria-label="Demo log" aria-live="off"></div>
+<p class="sr-only" id="srStatus" aria-live="polite"></p>
+</main>
 
 <script id="giftback-core">
 // Pure accounting core — mirrors contracts/giftback and model/giftback.mjs.
@@ -142,54 +200,187 @@ function makeGiftBackDemo() {
 let demo = makeGiftBackDemo();
 const $ = (id) => document.getElementById(id);
 const lines = [];
-function log(s) { lines.push(s); $("log").textContent = lines.join("\n"); }
+const srQueue = []; let srScheduled = false;
+function log(s) {
+  lines.push(s); $("log").textContent = lines.join("\n");
+  // Coalesce same-frame lines into one announcement: a preset logs
+  // 6+ lines synchronously, and one rAF per line would overwrite
+  // srStatus before assistive tech can speak, so only the final
+  // summary would be heard and the 3/3/4 steps lost. Clear first,
+  // then set on the next frame: assigning identical text (e.g.
+  // pressing Reset twice) would not re-announce.
+  srQueue.push(s);
+  if (!srScheduled) {
+    srScheduled = true;
+    const sr = $("srStatus"); sr.textContent = "";
+    requestAnimationFrame(() => {
+      sr.textContent = srQueue.join(" ");
+      srQueue.length = 0; srScheduled = false;
+    });
+  }
+}
 function render() {
   const c = demo.card;
   $("principal").textContent = c ? c.principalLeft : "—";
   $("bonus").textContent = c ? c.bonusLeft : "—";
   $("recipient").textContent = c ? c.recipient : "—";
-  $("status").textContent = c ? c.status : "no card";
+  // Show plain English, not the contract's enum names: a judge
+  // should not need the source open to know what ExpiredRefunded
+  // means (the log line below already says it in words).
+  const statusLabel = { Active: "Active", Exhausted: "Exhausted (fully redeemed)",
+    ExpiredRefunded: "Expired — given back", Cancelled: "Cancelled (joint)" };
+  $("status").textContent = c ? (statusLabel[c.status] || c.status) : "no card";
   $("wSender").textContent = demo.wallets.Sender;
   $("wMerchant").textContent = demo.wallets.Merchant;
   $("wRecipient").textContent = demo.wallets.Recipient + demo.wallets.Friend;
-  $("conservation").textContent = demo.conservationOk() ? "OK — every unit accounted for" : "BROKEN";
+  const consOk = demo.conservationOk();
+  $("conservation").textContent = consOk ? "OK — every unit accounted for" : "BROKEN";
+  $("conservation").className = consOk ? "ok" : "bad";
   const pp = c ? Math.round(100 * c.principalLeft / c.principalTotal) : 0;
   const bp = c && c.bonusTotal ? Math.round(100 * c.bonusReleased / c.bonusTotal) : 0;
   $("principalBar").style.width = pp + "%"; $("principalPct").textContent = c ? `(${c.principalLeft}/${c.principalTotal})` : "";
-  $("bonusBar").style.width = bp + "%"; $("bonusPct").textContent = c ? `(${c.bonusReleased}/${c.bonusTotal} released, ${c.bonusLeft} still locked)` : "";
+  $("principalBarWrap").setAttribute("aria-valuenow", pp);
+  $("principalBarWrap").setAttribute("aria-valuetext", c ? `${c.principalLeft} of ${c.principalTotal} principal left` : "no card");
+  $("bonusBar").style.width = bp + "%"; $("bonusPct").textContent = c && c.bonusTotal ? `(${c.bonusReleased}/${c.bonusTotal} released, ${c.bonusLeft} still locked)` : (c ? "(no bonus yet)" : "");
+  $("bonusBarWrap").setAttribute("aria-valuenow", bp);
+  $("bonusBarWrap").setAttribute("aria-valuetext", c && c.bonusTotal ? `${c.bonusReleased} of ${c.bonusTotal} bonus released` : (c ? "no bonus yet" : "no card"));
   const active = c && c.status === "Active";
   $("bCreate").disabled = !!c;
   for (const id of ["bBonus","bRedeem33","bRegift","bExpire","bRedeemCustom","bCancel"])
     $(id).disabled = !active;
+  if (active) {
+    // Disable actions that can only be rejected, so the judge path
+    // never dead-ends in an error line: bonus needs 10 in the
+    // merchant wallet, redeem-33 needs 33 principal left, and the
+    // card can be regifted to Friend only once.
+    $("bBonus").disabled = demo.wallets.Merchant < 10;
+    $("bRedeem33").disabled = c.principalLeft < 33;
+    $("bRegift").disabled = c.recipient === "Friend";
+    // Custom redeem likewise: only enable for a whole amount the
+    // card can actually pay, so invalid input never dead-ends.
+    // Validate the raw text, not just Number(): a number input
+    // happily holds "1e2" or "10.0", and Number() would redeem
+    // 100/10 for text that is not the whole-unit form the hint
+    // (and step=1) promises.
+    const raw = $("amt").value.trim();
+    const amt = /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
+    $("bRedeemCustom").disabled =
+      !(Number.isInteger(amt) && amt >= 1 && amt <= c.principalLeft);
+  }
+  $("amt").disabled = !active;
+  // Keep the input's own ceiling in step with the hint text, so the
+  // spinner/native validation cannot offer an amount the card
+  // cannot pay (the button-disable rule alone does not bound it).
+  if (active) $("amt").max = c.principalLeft; else $("amt").removeAttribute("max");
+  // State the current numeric ceiling, not just the rule, so the
+  // range is knowable without trial and error (incl. screen readers
+  // via aria-describedby).
+  // Terminal card: Create stays disabled until Reset, so do not tell
+  // the judge to "create a card first" — that path does not exist here.
+  $("amtHint").textContent = active
+    ? `Whole units, 1 to ${c.principalLeft} (principal left); the button stays disabled otherwise.`
+    : (c ? "Card is finished; press Reset or a scenario above to run another."
+         : "Whole units, 1 up to the principal left; create a card first.");
+  // If the control just used became disabled (e.g. Create after
+  // step 1, or the final redeem exhausting the card), focus would
+  // fall to <body> and a keyboard judge loses their place. Park it
+  // on the next enabled step in flow order (Reset is always
+  // enabled, so it is the terminal fallback) instead of always
+  // jumping to Reset mid-flow, where one stray Enter would wipe
+  // the card the judge just built.
+  if (document.activeElement && document.activeElement.disabled) {
+    // The custom-redeem pair is part of the flow too: leaving it out
+    // made indexOf -1, so a partial custom redeem that disabled the
+    // button (amount now above principal left) parked focus back on
+    // Bonus instead of the amount box the judge needs to adjust.
+    if (document.activeElement.id === "bRedeemCustom" && active) {
+      $("amt").focus();
+    } else if (c && !active) {
+      // Terminal card (exhausted/expired/cancelled): the button just
+      // used disabled itself and the next enabled control in flow
+      // order is Reset, so one stray Enter would wipe the finished
+      // card and its log before the judge has read the outcome.
+      // Park on the status readout instead (tabindex=-1); Tab from
+      // there reaches the scenarios, then Reset, deliberately.
+      $("status").focus();
+    } else {
+      const flow = ["bCreate","bBonus","bRedeem33","amt","bRedeemCustom","bRegift","bExpire","bCancel","bReset"];
+      const from = flow.indexOf(document.activeElement.id);
+      // Never park on a terminal button (or Reset) while the card
+      // is still active: after Regift (step 4) disables itself,
+      // the next enabled steps in flow order are Expire/Cancel/
+      // Reset, so one stray Enter would end or wipe the card and
+      // skip the post-regift redeem that scenario B demonstrates.
+      // Park on the amount box instead — it is enabled whenever
+      // the card is active and Enter there only redeems the
+      // amount the judge typed.
+      const next = flow.slice(from + 1).find((id) =>
+        !$(id).disabled &&
+        !(active && (id === "bExpire" || id === "bCancel" || id === "bReset")))
+        || (active ? "amt" : "bReset");
+      $(next).focus();
+    }
+  }
 }
 function act(fn) { try { fn(); } catch (e) { log("Rejected: " + e.message); } render(); }
 $("bCreate").onclick = () => act(() => { demo.create(100); log("Sender locked 100 into a card for Recipient at Merchant."); });
-$("bBonus").onclick = () => act(() => { demo.addBonus(10); log("Merchant added 10 bonus — released only as principal is redeemed."); });
+// Bonus is repeatable on-chain (a late top-up of bonus catches up
+// at the next redemption), unlike the other numbered steps — say so
+// on the button and report the running total, so a second Enter on
+// the still-focused button never silently doubles the story's 10.
+$("bBonus").onclick = () => act(() => { demo.addBonus(10);
+  log(`Merchant added 10 bonus (${demo.card.bonusTotal} total locked) — released only as principal is redeemed.`); });
 function doRedeem(n) {
   const r = demo.redeem(n);
   log(`Redeemed ${r.principal} principal + ${r.bonusNow} bonus = ${r.paidToMerchant} paid to Merchant.`);
 }
 $("bRedeem33").onclick = () => act(() => doRedeem(33));
-$("bRedeemCustom").onclick = () => act(() => doRedeem(Number($("amt").value)));
+// Execute with the same raw-text rule that enables the button, so
+// a value changed without an input event cannot redeem via Number().
+$("bRedeemCustom").onclick = () => act(() => {
+  const raw = $("amt").value.trim();
+  doRedeem(/^[0-9]+$/.test(raw) ? Number(raw) : NaN);
+});
+$("amt").oninput = render;
+// Enter in the amount box redeems too (when the button is enabled),
+// so the keyboard path matches the click path instead of dead-ending.
+// Enter with an invalid amount must not fail silently either: the
+// disabled button gives no feedback, so log (and announce) why.
+$("amt").onkeydown = (e) => {
+  if (e.key !== "Enter") return;
+  if (!$("bRedeemCustom").disabled) { $("bRedeemCustom").click(); return; }
+  const c = demo.card;
+  if (c && c.status === "Active")
+    log(`Rejected: enter a whole amount from 1 to ${c.principalLeft} (principal left).`);
+};
 $("bRegift").onclick = () => act(() => { demo.regift("Friend"); log("Card regifted to Friend; balances and merchant unchanged."); });
 $("bExpire").onclick = () => act(() => { const r = demo.close("ExpiredRefunded");
   log(`Expiry give-back: ${r.toSender} principal → Sender, ${r.toMerchant} unreleased bonus → Merchant. No breakage.`); });
 $("bCancel").onclick = () => act(() => { const r = demo.close("Cancelled");
   log(`Joint cancel: ${r.toSender} → Sender, ${r.toMerchant} → Merchant.`); });
+// A reset/preset starts a fresh visual log, so drop any announcement
+// still queued for the next frame too: otherwise a fast second click
+// would make the screen reader speak the previous scenario's steps
+// after the log that contained them is already gone.
 function preset(name, steps) {
-  demo = makeGiftBackDemo(); lines.length = 0; log("Scenario " + name);
+  // Fresh scenario, fresh amount box: a stale custom amount (or
+  // invalid text) from the previous run must not carry over.
+  demo = makeGiftBackDemo(); lines.length = 0; srQueue.length = 0; $("amt").value = "10";
+  log("Scenario " + name);
   act(() => steps());
 }
 $("pRounding").onclick = () => preset("A — rounding, no dust stranded", () => {
   demo.create(100); log("Sender locked 100."); demo.addBonus(10); log("Merchant added 10 bonus.");
   doRedeem(33); doRedeem(33); doRedeem(34);
-  log("Card exhausted; merchant received 110 total, bonus exactly 10.");
+  // Gross vs net: the merchant funded the 10 bonus itself, so 110
+  // received is 100 principal + its own 10 back, not 110 of income.
+  log("Card exhausted; merchant received 110 gross (100 principal + the 10 bonus it funded), bonus exactly 10.");
 });
 $("pGiveback").onclick = () => preset("B — partial spend, regift, expiry give-back", () => {
   demo.create(100); log("Sender locked 100."); demo.addBonus(10); log("Merchant added 10 bonus.");
   doRedeem(40); demo.regift("Friend"); log("Regifted to Friend."); doRedeem(20);
   const r = demo.close("ExpiredRefunded");
-  log(`Expiry give-back: ${r.toSender} principal \u2192 Sender, ${r.toMerchant} unreleased bonus \u2192 Merchant. Nobody kept the unspent 40.`);
+  log(`Expiry give-back: ${r.toSender} principal \u2192 Sender, ${r.toMerchant} unreleased bonus \u2192 Merchant. The merchant kept none of the unspent 40 as breakage.`);
 });
 $("pCancel").onclick = () => preset("C — joint cancel", () => {
   demo.create(100); log("Sender locked 100."); demo.addBonus(10); log("Merchant added 10 bonus.");
@@ -197,8 +388,12 @@ $("pCancel").onclick = () => preset("C — joint cancel", () => {
   const r = demo.close("Cancelled");
   log(`Joint cancel (sender + recipient sign): ${r.toSender} \u2192 Sender, ${r.toMerchant} \u2192 Merchant.`);
 });
-$("bReset").onclick = () => { demo = makeGiftBackDemo(); lines.length = 0; log("Reset."); render(); };
-log("Press 1 to create a card.");
+$("bReset").onclick = () => { demo = makeGiftBackDemo(); lines.length = 0; srQueue.length = 0; $("amt").value = "10"; log("Reset."); render(); };
+// Name the button, not a key: there is no "1" keyboard shortcut
+// (the only key handler is Enter in the amount box), so "Press 1"
+// sent a keyboard judge to a dead key. The scenarios above are the
+// other valid first move, so the opening line offers both paths.
+log("Run a one-click scenario above, or use button 1 below to create a card.");
 render();
 </script>
 </body>
