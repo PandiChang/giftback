@@ -1,0 +1,64 @@
+1
+00:00:00,500 --> 00:00:05,500
+Gift cards quietly keep
+the money nobody spends.
+
+2
+00:00:05,500 --> 00:00:11,500
+Expired and stranded balances become issuer profit —
+paid for by the person who bought the gift.
+
+3
+00:00:12,000 --> 00:00:17,500
+GiftBack is one Soroban contract,
+live on Stellar testnet.
+
+4
+00:00:17,500 --> 00:00:24,500
+A sender locks XLM or a stablecoin into a card
+for one recipient, at one merchant, with an expiry.
+
+5
+00:00:25,000 --> 00:00:33,000
+The merchant adds a bonus match that is released
+only in proportion to principal redeemed —
+
+6
+00:00:33,000 --> 00:00:38,500
+the promotion is paid for
+only as real sales happen.
+
+7
+00:00:38,500 --> 00:00:44,500
+Here: a 10 XLM card, a 1 XLM bonus, and a partial redemption
+paying the merchant principal plus the bonus share it earned.
+
+8
+00:00:45,000 --> 00:00:52,000
+The recipient can regift the card,
+and the new holder keeps spending.
+
+9
+00:00:52,000 --> 00:00:59,500
+Balances and merchant
+stay exactly the same.
+
+10
+00:01:00,000 --> 00:01:08,000
+And the give-back: at expiry, anyone can trigger the refund.
+Unspent principal returns to the sender,
+
+11
+00:01:08,000 --> 00:01:17,500
+unreleased bonus returns to the merchant. No breakage —
+this transaction returns 2 XLM and 0.2 XLM, on-chain.
+
+12
+00:01:18,000 --> 00:01:24,000
+No admin, no pause switch, no protocol fee.
+Exact accounting, ten contract tests,
+
+13
+00:01:24,000 --> 00:01:29,500
+twelve model and demo tests.
+GiftBack — gift cards that give back what's left.

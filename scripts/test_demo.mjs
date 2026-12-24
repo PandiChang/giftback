@@ -45,3 +45,17 @@ test("demo core: invalid amounts and over-redeem are rejected, nothing moves", (
   assert.equal(d.card.principalLeft, 100);
   assert.ok(d.conservationOk());
 });
+
+test("demo core: preset B sequence (spend 40, regift, spend 20, expiry)", () => {
+  const d = makeGiftBackDemo();
+  d.create(100); d.addBonus(10);
+  assert.equal(d.redeem(40).bonusNow, 4);
+  d.regift("Friend");
+  assert.equal(d.redeem(20).bonusNow, 2);
+  const r = d.close("ExpiredRefunded");
+  assert.equal(r.toSender, 40);
+  assert.equal(r.toMerchant, 4);
+  assert.equal(d.wallets.Sender, 40);
+  assert.equal(d.wallets.Merchant, 50 - 10 + 44 + 22 + 4);
+  assert.ok(d.conservationOk());
+});

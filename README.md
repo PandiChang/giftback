@@ -13,7 +13,7 @@ back whatever is left.
 2. **Verify it on-chain (30s):** the testnet contract and every demo
    transaction are linked in the status box below.
 3. **Run the tests (60s):** `cargo test` (10/10) and
-   `node --test model/giftback.test.mjs scripts/test_demo.mjs` (11/11).
+   `node --test model/giftback.test.mjs scripts/test_demo.mjs` (12/12).
    A CI workflow running exactly these suites is prepared and pending a
    token with workflow scope to land (see AGENTS.md).
 4. **Check the market math:** [`docs/MERCHANT-ECONOMICS.md`](docs/MERCHANT-ECONOMICS.md)
@@ -21,7 +21,7 @@ back whatever is left.
    yet" status and what a pilot would need to prove).
 
 > **Status (honest box):** contract + tests + accounting model are complete
-> in this repo (`cargo test` 10/10, model tests 8/8, demo-core tests 3/3, Wasm builds with
+> in this repo (`cargo test` 10/10, model tests 8/8, demo-core tests 4/4, Wasm builds with
 > `stellar contract build`), and the contract is **deployed on Stellar
 > testnet** with a full demo run on-chain (below). Nothing in this repo is
 > a mock of the contract itself; `model/` is a labelled accounting mirror
@@ -50,6 +50,49 @@ use. That unspent remainder ("breakage") quietly becomes profit for the
 issuer, paid for by the person who bought the gift. Meanwhile merchants who
 want to run a "buy 100, get 10 bonus" promotion have to trust an issuer's
 ledger for both the principal and the bonus.
+
+## Market: who hurts, who pays, why now
+
+Gift cards are not a niche behaviour looking for a problem. US holiday
+gift-card spending alone was expected to reach **$29.1 billion in 2025**
+(43% of shoppers planned to buy at least one card; average $171.32 per
+person) — [NRF/Prosper Insights, Nov 2025](https://nrf.com/media-center/press-releases/thanksgiving-weekend-expected-to-draw-largest-number-of-shoppers-on-record).
+And the waste is measurable: **43% of US adults held at least one unused
+gift card, voucher or store credit, averaging $244 per holder**
+([Bankrate/YouGov survey, Aug 2024, n=2,373](https://www.bankrate.com/archive/gift-cards-survey/)).
+That stranded value is exactly what conventional issuers book as breakage
+and what GiftBack returns by construction.
+
+**Wedge (first users, not "everyone"):** (1) crypto-native merchants
+already taking XLM/USDC who want a verifiable "buy 100, get 10" promotion
+without an issuer ledger; (2) employers/aid programs issuing restricted
+value, where unspent budget returning to the program is an audit feature;
+(3) small merchants who cannot front bonus money for cards that never
+convert. Full worked math: [`docs/MERCHANT-ECONOMICS.md`](docs/MERCHANT-ECONOMICS.md).
+
+**Why Stellar:** the card is a payment, not an investment — it needs cheap,
+fast settlement in XLM or a stablecoin (SEP-41), and a sender who can lock
+value for a named recipient/merchant without either side trusting a private
+ledger. That is the design fit this contract is built for; no throughput or
+fee benchmark is claimed here beyond the testnet run linked above.
+
+**Alternatives, honestly:** a conventional issuer card keeps breakage and
+asks both sides to trust its ledger; generic escrow holds money for one
+condition but has no partial redemption, no second funder releasing
+proportionally, no regift, and no dual give-back; a plain token transfer
+gives the recipient unrestricted money (no merchant restriction, no bonus
+match, no refund of the unspent part). GiftBack is the combination, and
+each piece is load-bearing for the promotion economics.
+
+**Business model status:** the contract charges **no protocol fee** and
+there are **no live merchants yet** — both stated plainly so the claim can
+be checked. A production version would have to earn from merchant tooling
+(point-of-sale/SEP-7 QR flow, directory, reporting), not from breakage;
+whether merchants pay for that is the pilot question. A pilot would need
+to prove, with real numbers: redemption rate of bonus vs plain cards,
+bonus cost per converted sale, and sender willingness to gift larger
+amounts when the unspent part is refundable. Until then, no conversion or
+revenue figure is claimed.
 
 ## How GiftBack fixes it
 
@@ -190,6 +233,7 @@ demo.html             single-file interactive accounting demo (offline, no walle
 docs/                 merchant economics: worked promotion math + honest status
 scripts/              testnet deploy + end-to-end demo (Stellar CLI), demo tests
 VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照)
+VIDEO-CAPTIONS.srt    timed EN captions matching the script (13 cues, 0.5–89.5s)
 AGENTS.md             build/test/deploy commands and invariants for reviewers
 ```
 

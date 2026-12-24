@@ -16,6 +16,10 @@
   input{width:5rem;padding:.45rem;border-radius:8px;border:1px solid #aab}
   #log{background:#111;color:#cfe8cf;border-radius:8px;padding:.8rem 1rem;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:.88rem;min-height:7rem}
   .ok{color:#0a7d2c;font-weight:700}
+  .bar{height:.65rem;background:#e3e6f5;border-radius:99px;overflow:hidden;margin:.25rem 0 .6rem}
+  .bar i{display:block;height:100%;background:#4455cc;transition:width .3s}
+  .bar.bonus i{background:#d9930d}
+  .presets{background:#f2f7ee;border:1px solid #b9d3a8;border-radius:8px;padding:.6rem .9rem;margin:1rem 0}
 </style>
 </head>
 <body>
@@ -41,6 +45,15 @@ with create/bonus/redeem/regift/expiry transactions linked in
   <div class="box">Conservation check<b id="conservation" class="ok">—</b></div>
 </div>
 
+<div class="presets"><b>One-click scenarios (judge path):</b><br>
+  <button id="pRounding">A. Rounding: 33/33/34 → bonus 3/3/4</button>
+  <button id="pGiveback">B. Partial spend + regift + expiry give-back</button>
+  <button id="pCancel">C. Joint cancel after partial spend</button>
+  <div>Principal left <span id="principalPct"></span></div>
+  <div class="bar"><i id="principalBar" style="width:0%"></i></div>
+  <div>Bonus released to merchant <span id="bonusPct"></span></div>
+  <div class="bar bonus"><i id="bonusBar" style="width:0%"></i></div>
+</div>
 <div>
   <button id="bCreate">1. Sender creates card: 100</button>
   <button id="bBonus" disabled>2. Merchant adds bonus: 10</button>
@@ -59,7 +72,7 @@ merchant receives bonus 3 / 3 / 4, exactly 10 in total, no dust stranded.
 Or redeem only part, then expire: unspent principal returns to the sender
 and unreleased bonus returns to the merchant. That is the anti-breakage
 point: nobody profits from money nobody spent.</p>
-<div id="log"></div>
+<div id="log" aria-live="polite"></div>
 
 <script id="giftback-core">
 // Pure accounting core — mirrors contracts/giftback and model/giftback.mjs.
@@ -139,6 +152,10 @@ function render() {
   $("wMerchant").textContent = demo.wallets.Merchant;
   $("wRecipient").textContent = demo.wallets.Recipient + demo.wallets.Friend;
   $("conservation").textContent = demo.conservationOk() ? "OK — every unit accounted for" : "BROKEN";
+  const pp = c ? Math.round(100 * c.principalLeft / c.principalTotal) : 0;
+  const bp = c && c.bonusTotal ? Math.round(100 * c.bonusReleased / c.bonusTotal) : 0;
+  $("principalBar").style.width = pp + "%"; $("principalPct").textContent = c ? `(${c.principalLeft}/${c.principalTotal})` : "";
+  $("bonusBar").style.width = bp + "%"; $("bonusPct").textContent = c ? `(${c.bonusReleased}/${c.bonusTotal} released, ${c.bonusLeft} still locked)` : "";
   const active = c && c.status === "Active";
   $("bCreate").disabled = !!c;
   for (const id of ["bBonus","bRedeem33","bRegift","bExpire","bRedeemCustom","bCancel"])
@@ -158,6 +175,27 @@ $("bExpire").onclick = () => act(() => { const r = demo.close("ExpiredRefunded")
   log(`Expiry give-back: ${r.toSender} principal → Sender, ${r.toMerchant} unreleased bonus → Merchant. No breakage.`); });
 $("bCancel").onclick = () => act(() => { const r = demo.close("Cancelled");
   log(`Joint cancel: ${r.toSender} → Sender, ${r.toMerchant} → Merchant.`); });
+function preset(name, steps) {
+  demo = makeGiftBackDemo(); lines.length = 0; log("Scenario " + name);
+  act(() => steps());
+}
+$("pRounding").onclick = () => preset("A — rounding, no dust stranded", () => {
+  demo.create(100); log("Sender locked 100."); demo.addBonus(10); log("Merchant added 10 bonus.");
+  doRedeem(33); doRedeem(33); doRedeem(34);
+  log("Card exhausted; merchant received 110 total, bonus exactly 10.");
+});
+$("pGiveback").onclick = () => preset("B — partial spend, regift, expiry give-back", () => {
+  demo.create(100); log("Sender locked 100."); demo.addBonus(10); log("Merchant added 10 bonus.");
+  doRedeem(40); demo.regift("Friend"); log("Regifted to Friend."); doRedeem(20);
+  const r = demo.close("ExpiredRefunded");
+  log(`Expiry give-back: ${r.toSender} principal \u2192 Sender, ${r.toMerchant} unreleased bonus \u2192 Merchant. Nobody kept the unspent 40.`);
+});
+$("pCancel").onclick = () => preset("C — joint cancel", () => {
+  demo.create(100); log("Sender locked 100."); demo.addBonus(10); log("Merchant added 10 bonus.");
+  doRedeem(25);
+  const r = demo.close("Cancelled");
+  log(`Joint cancel (sender + recipient sign): ${r.toSender} \u2192 Sender, ${r.toMerchant} \u2192 Merchant.`);
+});
 $("bReset").onclick = () => { demo = makeGiftBackDemo(); lines.length = 0; log("Reset."); render(); };
 log("Press 1 to create a card.");
 render();
