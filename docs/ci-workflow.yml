@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Contract unit tests
+        run: cargo test --locked
+      - name: Accounting-model tests
+        run: node --test model/giftback.test.mjs
+      - name: Browser-demo core tests
+        run: node --test scripts/test_demo.mjs
+      - name: Shell scripts parse
+        run: bash -n scripts/deploy_testnet.sh scripts/demo_testnet.sh

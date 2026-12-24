@@ -6,16 +6,25 @@ back whatever is left.
 
 ## Judge in 2 minutes
 
-1. **Feel it (30s, no wallet/toolchain):** open [`demo.html`](demo.html) in
-   a browser — a local simulation of the exact accounting rules (create →
-   bonus → partial redeem → regift → expiry give-back, with a live
-   conservation check). It signs nothing; the real thing is on testnet.
+1. **Feel it (30s, no wallet/toolchain):** clone or download this repo,
+   then open [`demo.html`](demo.html) from your local copy in a browser
+   (GitHub shows the file's source, it does not run it; GitHub Pages is
+   not enabled yet, so there is no hosted demo URL to link). Try the
+   one-click scenarios A (rounding 33/33/34 → bonus 3/3/4), B (partial
+   spend → regift → expiry give-back) and C (joint cancel) — a local
+   simulation of the exact accounting rules with a live conservation
+   check, in whole demo units (not XLM). It signs nothing; the real
+   thing is on testnet.
 2. **Verify it on-chain (30s):** the testnet contract and every demo
    transaction are linked in the status box below.
-3. **Run the tests (60s):** `cargo test` (10/10) and
+3. **Run the tests (60s once dependencies are cached):** `cargo test`
+   (10/10) and
    `node --test model/giftback.test.mjs scripts/test_demo.mjs` (12/12).
-   A CI workflow running exactly these suites is prepared and pending a
-   token with workflow scope to land (see AGENTS.md).
+   The exact CI definition is published at
+   [`docs/ci-workflow.yml`](docs/ci-workflow.yml); it is not yet
+   activated on GitHub Actions (the pushing token lacks the
+   `workflow` scope), so there is no CI badge — the suites above
+   were last run locally on 2026-12-24: cargo 10/10, node 12/12.
 4. **Check the market math:** [`docs/MERCHANT-ECONOMICS.md`](docs/MERCHANT-ECONOMICS.md)
    prices the promotion exactly (including the honest "no live merchants
    yet" status and what a pilot would need to prove).
@@ -27,17 +36,21 @@ back whatever is left.
 > a mock of the contract itself; `model/` is a labelled accounting mirror
 > for reviewers without a Rust toolchain.
 >
-> **Testnet deployment (2026-12-24):**
+> **Testnet deployment (2026-12-23 21:13 UTC / 2026-12-24 CST):**
 > - Contract ID: `CDLFMULX3GU7COJKSAFG5FRR3WMEO3YH3G54LTAVTDD4ZSCCZPZL4LBW`
 >   ([explorer](https://stellar.expert/explorer/testnet/contract/CDLFMULX3GU7COJKSAFG5FRR3WMEO3YH3G54LTAVTDD4ZSCCZPZL4LBW))
 > - Wasm hash: `e5a3c20c25014ab4ac031a679271122925daedeb688da7e0dc75ffd14896c326`
 > - Upload tx: [`e57a65ba…5bd35`](https://stellar.expert/explorer/testnet/tx/e57a65bac31adc3c71848ef4d308466925223160919e65dca88af66c9855bd35)
 > - Deploy tx: [`82b7fede…684c`](https://stellar.expert/explorer/testnet/tx/82b7fedea6ceff667f04de2d376d74504c263930114dfca934e2dad54a1f684c)
-> - Demo card 1 (create 10 XLM → 1 XLM bonus → redeem → regift → redeem):
->   [`f6fea631…67e7b9`](https://stellar.expert/explorer/testnet/tx/f6fea631a89604888bf5dcd141e48abc5df4f361134a4e7ed40c94801067e7b9),
->   [`fa2c6d51…a3a3`](https://stellar.expert/explorer/testnet/tx/fa2c6d51f93c508a95a718b37807eacff5bde29bce7d360cb29e8928fd1ab5a3),
->   [`a3cd9f27…dbda2`](https://stellar.expert/explorer/testnet/tx/a3cd9f27a596b239de1ed07866d98f1abfa576572838981cc3913f85e92dbda2),
->   [`04a3e531…8bdf`](https://stellar.expert/explorer/testnet/tx/04a3e5318f96dc461a2115f56f7aa05dd196c550ca9e7f207c00a5ac645c8bdf),
+> - Demo card 1, in order — create 10 XLM
+>   [`f6fea631…67e7b9`](https://stellar.expert/explorer/testnet/tx/f6fea631a89604888bf5dcd141e48abc5df4f361134a4e7ed40c94801067e7b9)
+>   → merchant adds 1 XLM bonus
+>   [`fa2c6d51…a3a3`](https://stellar.expert/explorer/testnet/tx/fa2c6d51f93c508a95a718b37807eacff5bde29bce7d360cb29e8928fd1ab5a3)
+>   → recipient redeems 3.3 XLM (+0.33 XLM bonus to merchant)
+>   [`a3cd9f27…dbda2`](https://stellar.expert/explorer/testnet/tx/a3cd9f27a596b239de1ed07866d98f1abfa576572838981cc3913f85e92dbda2)
+>   → regift
+>   [`04a3e531…8bdf`](https://stellar.expert/explorer/testnet/tx/04a3e5318f96dc461a2115f56f7aa05dd196c550ca9e7f207c00a5ac645c8bdf)
+>   → new recipient redeems 1 XLM (+0.10 XLM bonus)
 >   [`5c13b0ed…bb5`](https://stellar.expert/explorer/testnet/tx/5c13b0edce0a6511f875479f9c0a296192381ba994c76c09b182fb79d4f2abb5)
 > - Demo card 2 expiry give-back (2 XLM principal → sender, 0.2 XLM bonus →
 >   merchant): [`112b3a87…ae26`](https://stellar.expert/explorer/testnet/tx/112b3a8761f0af1a0afbc7d4b8a5b6a949a7763b14a9b2b39419bf25aeecae26)
@@ -54,11 +67,11 @@ ledger for both the principal and the bonus.
 ## Market: who hurts, who pays, why now
 
 Gift cards are not a niche behaviour looking for a problem. US holiday
-gift-card spending alone was expected to reach **$29.1 billion in 2025**
-(43% of shoppers planned to buy at least one card; average $171.32 per
-person) — [NRF/Prosper Insights, Nov 2025](https://nrf.com/media-center/press-releases/thanksgiving-weekend-expected-to-draw-largest-number-of-shoppers-on-record).
+gift-card spending alone was expected to reach **$29.1 billion USD in
+2025** (43% of holiday shoppers planned to gift gift cards; average
+$171.32 USD per person) — [NRF/Prosper Insights, Nov 2025](https://nrf.com/media-center/press-releases/thanksgiving-weekend-expected-to-draw-largest-number-of-shoppers-on-record).
 And the waste is measurable: **43% of US adults held at least one unused
-gift card, voucher or store credit, averaging $244 per holder**
+gift card, voucher or store credit, averaging $244 USD per holder**
 ([Bankrate/YouGov survey, Aug 2024, n=2,373](https://www.bankrate.com/archive/gift-cards-survey/)).
 That stranded value is exactly what conventional issuers book as breakage
 and what GiftBack returns by construction.
@@ -134,29 +147,37 @@ or otherwise non-standard tokens cannot inflate a card's balance.
 ## How to run
 
 Prerequisites: a current stable Rust (`rustup`; developed and tested
-with cargo 1.100.1), Node 22+ (model tests only), and the
-Stellar CLI 30.x for deployment (`stellar`).
+with cargo 1.100.1), Node 22+ (model + demo-core tests), Python 3
+(the demo script reads `deployment.testnet.json` with it), and the
+Stellar CLI 30.x for building/deploying (`stellar`).
 
 ```bash
-# 1. Contract unit tests (no network, no keys)
+# 1. Contract unit tests (no keys; the first run downloads the
+#    soroban-sdk dependency from crates.io, later runs work offline)
 cargo test
 
-# 2. Accounting-model + browser-demo core tests (plain Node, BigInt-exact)
+# 2. Accounting-model + browser-demo core tests (plain Node, BigInt-exact,
+#    no dependencies to install)
 node --test model/giftback.test.mjs scripts/test_demo.mjs
 
 # 3. Build the contract Wasm
 stellar contract build
 
-# 4. Deploy to testnet and run the end-to-end demo
-#    (creates/funds testnet identities, deploys, then walks a card through
-#     create -> bonus -> partial redeem -> regift -> expiry give-back)
+# 4. Deploy a fresh copy to testnet and run the end-to-end demo
+#    (creates/funds throwaway testnet identities via Friendbot, deploys a
+#     NEW contract — it does not reuse the one linked above — writes
+#     deployment.testnet.json, then walks a card through
+#     create -> bonus -> partial redeem -> regift -> expiry give-back;
+#     the demo waits out a ~10-minute short expiry, so allow ~11 minutes)
 bash scripts/deploy_testnet.sh
 bash scripts/demo_testnet.sh
 ```
 
-No environment variables or secrets are needed for steps 1–2. The scripts
-use throwaway testnet identities generated by the Stellar CLI; never point
-them at mainnet keys.
+No environment variables or secrets are needed for steps 1–2. Both
+scripts hard-refuse any network other than exactly `testnet` and use
+throwaway testnet identities generated by the Stellar CLI; never point
+them at mainnet keys. `deployment.testnet.json` and the demo log are
+git-ignored local outputs, not repo files.
 
 ## Contract interface
 
@@ -170,6 +191,10 @@ them at mainnet keys.
 | `cancel(card_id)` | sender **and** recipient | Early close; leftovers refunded both ways |
 | `expire_refund(card_id)` | anyone (after expiry) | Give-back: principal to sender, bonus to merchant |
 | `get_card(card_id) -> Card` / `card_count() -> u64` | — | Read-only views |
+
+(Signatures above omit the leading `env: Env` argument and the
+`Result<_, Error>` wrapper every function returns; see
+`contracts/giftback/src/lib.rs` for the exact types.)
 
 States: `Active -> Exhausted | ExpiredRefunded | Cancelled`. Terminal
 states reject every further action, so a card can never settle twice.
@@ -229,12 +254,18 @@ promotion economics in `docs/MERCHANT-ECONOMICS.md`.
 ```
 contracts/giftback/   Soroban contract (Rust, soroban-sdk 30.0.0) + tests
 model/                dependency-free JS mirror of the accounting rules + tests
-demo.html             single-file interactive accounting demo (offline, no wallet)
-docs/                 merchant economics: worked promotion math + honest status
+demo.html             single-file interactive accounting demo (offline, no wallet;
+                      open it from a local clone — GitHub only shows its source)
+index.html + .nojekyll  static-hosting prep (redirects to demo.html);
+                      GitHub Pages is not enabled yet, so no hosted URL is linked
+docs/                 MERCHANT-ECONOMICS.md (worked promotion math + honest
+                      status) and ci-workflow.yml (CI definition, not yet
+                      activated on GitHub Actions — see Judge step 3)
 scripts/              testnet deploy + end-to-end demo (Stellar CLI), demo tests
 VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照)
 VIDEO-CAPTIONS.srt    timed EN captions matching the script (13 cues, 0.5–89.5s)
 AGENTS.md             build/test/deploy commands and invariants for reviewers
+LICENSE               MIT
 ```
 
 ## Roadmap
@@ -247,4 +278,4 @@ AGENTS.md             build/test/deploy commands and invariants for reviewers
 
 ## License
 
-MIT
+MIT — see [`LICENSE`](LICENSE).

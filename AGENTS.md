@@ -1,6 +1,6 @@
 # AGENTS.md — GiftBack reviewer guide
 
-## Build & test (no network keys needed)
+## Build & test (no keys needed; first cargo run downloads dependencies)
 
 ```bash
 cargo test                              # Soroban contract unit tests
@@ -16,7 +16,9 @@ bash scripts/demo_testnet.sh     # create -> bonus -> redeem -> regift -> expire
 ```
 
 Scripts generate throwaway testnet identities via the Stellar CLI and fund
-them with Friendbot. Never run them with mainnet identities.
+them with Friendbot; the demo script also needs Python 3 and takes
+~11 minutes (it waits out a ~10-minute short expiry). Never run them
+with mainnet identities.
 
 ## Invariants to verify
 
@@ -48,7 +50,8 @@ them with Friendbot. Never run them with mainnet identities.
   do not link a `github.io` URL until Pages is switched on (Settings →
   Pages → Deploy from a branch → `main` / root) and the live URL is
   verified opening the demo.
-- CI workflow (cargo + node suites) is prepared locally at
-  `.github/workflows/ci.yml` but not yet pushed: the current GitHub token
-  lacks the `workflow` scope, so pushing it is rejected. Land it with a
-  workflow-scoped token or via the GitHub web UI, then add the badge.
+- CI definition is published at `docs/ci-workflow.yml` (verbatim copy)
+  but **not activated**: activation = move it to
+  `.github/workflows/ci.yml` with a workflow-scoped token or the
+  GitHub web UI, delete the docs/ copy in the same commit, and
+  only add a badge after a green Actions run is read back.
