@@ -321,7 +321,9 @@ docs/                 MERCHANT-ECONOMICS.md (worked promotion math + honest
                       status) and ci-workflow.yml (CI definition, not yet
                       activated on GitHub Actions — see Judge step 3)
 scripts/              testnet deploy + end-to-end demo (Stellar CLI), demo tests
-VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照)
+VIDEO-SCRIPT.md       90-second demo video script (EN narration + 中文对照;
+                      local synthetic-narration slide cut QC'd, not yet
+                      published — status and disclosure in the file)
 VIDEO-CAPTIONS.srt    timed EN captions matching the script (13 cues, 0.5–89.5s)
 AGENTS.md             build/test/deploy commands and invariants for reviewers
 LICENSE               MIT
